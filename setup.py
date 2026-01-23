@@ -43,6 +43,7 @@ setup(
         "einops-exts>=0.0.4",
         "numpy>=1.21.0",
         "scipy>=1.7.0",
+        "huggingface_hub>=0.16.0",
     ],
     extras_require={
         "playback": ["pyaudio>=0.2.11"],

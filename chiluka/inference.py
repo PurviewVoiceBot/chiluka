@@ -152,6 +152,67 @@ class Chiluka:
 
         print("✓ Chiluka TTS initialized successfully!")
 
+    @classmethod
+    def from_pretrained(
+        cls,
+        repo_id: str = None,
+        device: Optional[str] = None,
+        force_download: bool = False,
+        token: Optional[str] = None,
+        **kwargs,
+    ) -> "Chiluka":
+        """
+        Load Chiluka TTS from HuggingFace Hub or with auto-downloaded weights.
+
+        This is the recommended way to load Chiluka when you don't have local weights.
+        Weights are automatically downloaded and cached on first use.
+
+        Args:
+            repo_id: HuggingFace Hub repository ID (e.g., 'username/chiluka-tts').
+                    If None, uses the default repository.
+            device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
+            force_download: If True, re-download even if cached.
+            token: HuggingFace API token for private repositories.
+            **kwargs: Additional arguments passed to Chiluka constructor.
+
+        Returns:
+            Initialized Chiluka TTS model ready for inference.
+
+        Examples:
+            # Default repository (auto-download)
+            >>> tts = Chiluka.from_pretrained()
+
+            # Specific repository
+            >>> tts = Chiluka.from_pretrained("myuser/my-chiluka-model")
+
+            # Force re-download
+            >>> tts = Chiluka.from_pretrained(force_download=True)
+
+            # Private repository
+            >>> tts = Chiluka.from_pretrained("myuser/private-model", token="hf_xxx")
+        """
+        from .hub import download_from_hf, get_model_paths, DEFAULT_HF_REPO
+
+        repo_id = repo_id or DEFAULT_HF_REPO
+
+        # Download model files (or use cache)
+        model_dir = download_from_hf(
+            repo_id=repo_id,
+            force_download=force_download,
+            token=token,
+        )
+
+        # Get paths to model files
+        paths = get_model_paths(repo_id)
+
+        return cls(
+            config_path=paths["config_path"],
+            checkpoint_path=paths["checkpoint_path"],
+            pretrained_dir=paths["pretrained_dir"],
+            device=device,
+            **kwargs,
+        )
+
     def _verify_pretrained_models(self, asr_path, f0_path, plbert_dir):
         """Verify all pretrained models exist."""
         missing = []
