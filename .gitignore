@@ -77,7 +77,6 @@ test_outputs/
 *.wav
 !chiluka/pretrained/**
 
-# Note: Large model files are tracked with Git LFS
-# If not using Git LFS, uncomment these lines:
-# *.pth
-# *.t7
+# Large checkpoint files (hosted on Hugging Face: https://huggingface.co/Seemanth/chiluka)
+chiluka/checkpoints/epoch_2nd_00017.pth
+chiluka/checkpoints/epoch_2nd_00029.pth
