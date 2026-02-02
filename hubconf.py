@@ -4,11 +4,11 @@ PyTorch Hub configuration for Chiluka TTS.
 Usage:
     import torch
 
-    # Load the model
-    tts = torch.hub.load('yourusername/chiluka', 'chiluka')
+    # Load Hindi-English model (default)
+    tts = torch.hub.load('Seemanth/chiluka', 'chiluka')
 
-    # Or with force reload
-    tts = torch.hub.load('yourusername/chiluka', 'chiluka', force_reload=True)
+    # Load Telugu model
+    tts = torch.hub.load('Seemanth/chiluka', 'chiluka_telugu')
 
     # Generate speech
     wav = tts.synthesize(
@@ -37,11 +37,10 @@ dependencies = [
 
 def chiluka(pretrained: bool = True, device: str = None, **kwargs):
     """
-    Load Chiluka TTS model.
+    Load Chiluka Hindi-English TTS model (default).
 
     Args:
         pretrained: If True, downloads pretrained weights from HuggingFace Hub.
-                   If False, returns uninitialized model (requires manual weight loading).
         device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
         **kwargs: Additional arguments passed to Chiluka constructor.
 
@@ -50,25 +49,23 @@ def chiluka(pretrained: bool = True, device: str = None, **kwargs):
 
     Example:
         >>> import torch
-        >>> tts = torch.hub.load('yourusername/chiluka', 'chiluka')
+        >>> tts = torch.hub.load('Seemanth/chiluka', 'chiluka')
         >>> wav = tts.synthesize("Hello!", "reference.wav", language="en")
     """
     from chiluka import Chiluka
 
     if pretrained:
-        # Use from_pretrained to auto-download weights
-        return Chiluka.from_pretrained(device=device, **kwargs)
+        return Chiluka.from_pretrained(model="hindi_english", device=device, **kwargs)
     else:
-        # Return model expecting local weights
         return Chiluka(device=device, **kwargs)
 
 
-def chiluka_from_hf(repo_id: str = "yourusername/chiluka-tts", device: str = None, **kwargs):
+def chiluka_telugu(pretrained: bool = True, device: str = None, **kwargs):
     """
-    Load Chiluka TTS from a specific HuggingFace Hub repository.
+    Load Chiluka Telugu TTS model.
 
     Args:
-        repo_id: HuggingFace Hub repository ID (e.g., 'username/model-name')
+        pretrained: If True, downloads pretrained weights from HuggingFace Hub.
         device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
         **kwargs: Additional arguments passed to Chiluka constructor.
 
@@ -77,8 +74,43 @@ def chiluka_from_hf(repo_id: str = "yourusername/chiluka-tts", device: str = Non
 
     Example:
         >>> import torch
-        >>> tts = torch.hub.load('yourusername/chiluka', 'chiluka_from_hf',
+        >>> tts = torch.hub.load('Seemanth/chiluka', 'chiluka_telugu')
+        >>> wav = tts.synthesize("నమస్కారం", "reference.wav", language="te")
+    """
+    from chiluka import Chiluka
+
+    if pretrained:
+        return Chiluka.from_pretrained(model="telugu", device=device, **kwargs)
+    else:
+        return Chiluka(device=device, **kwargs)
+
+
+def chiluka_hindi_english(pretrained: bool = True, device: str = None, **kwargs):
+    """
+    Load Chiluka Hindi-English TTS model (explicit name).
+
+    Same as `chiluka()` but with an explicit name.
+
+    Example:
+        >>> import torch
+        >>> tts = torch.hub.load('Seemanth/chiluka', 'chiluka_hindi_english')
+    """
+    return chiluka(pretrained=pretrained, device=device, **kwargs)
+
+
+def chiluka_from_hf(repo_id: str = "Seemanth/chiluka-tts", model: str = "hindi_english", device: str = None, **kwargs):
+    """
+    Load Chiluka TTS from a specific HuggingFace Hub repository.
+
+    Args:
+        repo_id: HuggingFace Hub repository ID
+        model: Model variant ('hindi_english' or 'telugu')
+        device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
+
+    Example:
+        >>> import torch
+        >>> tts = torch.hub.load('Seemanth/chiluka', 'chiluka_from_hf',
         ...                       repo_id='myuser/my-custom-chiluka')
     """
     from chiluka import Chiluka
-    return Chiluka.from_pretrained(repo_id=repo_id, device=device, **kwargs)
+    return Chiluka.from_pretrained(repo_id=repo_id, model=model, device=device, **kwargs)

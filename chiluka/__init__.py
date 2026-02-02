@@ -1,17 +1,17 @@
 """
 Chiluka - A lightweight TTS inference package based on StyleTTS2
 
-Usage:
-    # Local weights (if you have them)
-    from chiluka import Chiluka
-    tts = Chiluka()
+Available models:
+    - 'hindi_english' (default) - Hindi + English multi-speaker TTS
+    - 'telugu' - Telugu + English single-speaker TTS
 
-    # Auto-download from HuggingFace Hub (recommended)
+Usage:
+    # Hindi-English model (default, auto-downloads from HuggingFace)
     from chiluka import Chiluka
     tts = Chiluka.from_pretrained()
 
-    # From specific HuggingFace repo
-    tts = Chiluka.from_pretrained("username/model-name")
+    # Telugu model
+    tts = Chiluka.from_pretrained(model="telugu")
 
     # Generate speech
     wav = tts.synthesize(
@@ -31,7 +31,9 @@ from .hub import (
     clear_cache,
     get_cache_dir,
     create_model_card,
+    list_models,
     DEFAULT_HF_REPO,
+    MODEL_REGISTRY,
 )
 
 __all__ = [
@@ -41,5 +43,7 @@ __all__ = [
     "clear_cache",
     "get_cache_dir",
     "create_model_card",
+    "list_models",
     "DEFAULT_HF_REPO",
+    "MODEL_REGISTRY",
 ]

@@ -155,6 +155,7 @@ class Chiluka:
     @classmethod
     def from_pretrained(
         cls,
+        model: str = None,
         repo_id: str = None,
         device: Optional[str] = None,
         force_download: bool = False,
@@ -168,7 +169,10 @@ class Chiluka:
         Weights are automatically downloaded and cached on first use.
 
         Args:
-            repo_id: HuggingFace Hub repository ID (e.g., 'username/chiluka-tts').
+            model: Model variant to load. Options:
+                - 'hindi_english' (default) - Hindi + English multi-speaker TTS
+                - 'telugu' - Telugu + English single-speaker TTS
+            repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka-tts').
                     If None, uses the default repository.
             device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
             force_download: If True, re-download even if cached.
@@ -179,31 +183,32 @@ class Chiluka:
             Initialized Chiluka TTS model ready for inference.
 
         Examples:
-            # Default repository (auto-download)
+            # Hindi-English model (default)
             >>> tts = Chiluka.from_pretrained()
 
-            # Specific repository
-            >>> tts = Chiluka.from_pretrained("myuser/my-chiluka-model")
+            # Telugu model
+            >>> tts = Chiluka.from_pretrained(model="telugu")
+
+            # Specific HuggingFace repository
+            >>> tts = Chiluka.from_pretrained(repo_id="myuser/my-model")
 
             # Force re-download
             >>> tts = Chiluka.from_pretrained(force_download=True)
-
-            # Private repository
-            >>> tts = Chiluka.from_pretrained("myuser/private-model", token="hf_xxx")
         """
-        from .hub import download_from_hf, get_model_paths, DEFAULT_HF_REPO
+        from .hub import download_from_hf, get_model_paths, DEFAULT_HF_REPO, DEFAULT_MODEL
 
+        model = model or DEFAULT_MODEL
         repo_id = repo_id or DEFAULT_HF_REPO
 
         # Download model files (or use cache)
-        model_dir = download_from_hf(
+        download_from_hf(
             repo_id=repo_id,
             force_download=force_download,
             token=token,
         )
 
-        # Get paths to model files
-        paths = get_model_paths(repo_id)
+        # Get paths to model files for the selected variant
+        paths = get_model_paths(model=model, repo_id=repo_id)
 
         return cls(
             config_path=paths["config_path"],

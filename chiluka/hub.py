@@ -5,6 +5,7 @@ Supports:
 - HuggingFace Hub integration
 - Automatic model downloading
 - Local caching
+- Multiple model variants
 """
 
 import os
@@ -13,21 +14,62 @@ from pathlib import Path
 from typing import Optional, Union
 
 # Default HuggingFace Hub repository
-DEFAULT_HF_REPO = "yourusername/chiluka-tts"  # TODO: Update with your actual repo
+DEFAULT_HF_REPO = "Seemanth/chiluka-tts"
 
 # Cache directory for downloaded models
 CACHE_DIR = Path.home() / ".cache" / "chiluka"
 
-# Required model files
-REQUIRED_FILES = {
-    "checkpoint": "checkpoints/epoch_2nd_00017.pth",
-    "config": "configs/config_ft.yml",
+# ============================================
+# Model Registry
+# ============================================
+# Maps model names to their config + checkpoint paths
+# relative to the repo root.
+MODEL_REGISTRY = {
+    "telugu": {
+        "config": "configs/config_ft.yml",
+        "checkpoint": "checkpoints/epoch_2nd_00017.pth",
+        "languages": ["te", "en"],
+        "description": "Telugu + English single-speaker TTS",
+    },
+    "hindi_english": {
+        "config": "configs/config_hindi_english.yml",
+        "checkpoint": "checkpoints/epoch_2nd_00029.pth",
+        "languages": ["hi", "en"],
+        "description": "Hindi + English multi-speaker TTS (5 speakers)",
+    },
+}
+
+DEFAULT_MODEL = "hindi_english"
+
+# Shared pretrained sub-models (same across all variants)
+PRETRAINED_FILES = {
     "asr_config": "pretrained/ASR/config.yml",
     "asr_model": "pretrained/ASR/epoch_00080.pth",
     "f0_model": "pretrained/JDC/bst.t7",
     "plbert_config": "pretrained/PLBERT/config.yml",
     "plbert_model": "pretrained/PLBERT/step_1000000.t7",
 }
+
+
+def list_models() -> dict:
+    """
+    List all available model variants.
+
+    Returns:
+        Dictionary of model names and their info.
+
+    Example:
+        >>> from chiluka import hub
+        >>> hub.list_models()
+        {'telugu': {...}, 'hindi_english': {...}}
+    """
+    return {
+        name: {
+            "languages": info["languages"],
+            "description": info["description"],
+        }
+        for name, info in MODEL_REGISTRY.items()
+    }
 
 
 def get_cache_dir() -> Path:
@@ -43,11 +85,19 @@ def is_model_cached(repo_id: str = DEFAULT_HF_REPO) -> bool:
     if not cache_path.exists():
         return False
 
-    # Check if all required files exist
-    for file_path in REQUIRED_FILES.values():
+    # Check if shared pretrained files exist
+    for file_path in PRETRAINED_FILES.values():
         if not (cache_path / file_path).exists():
             return False
-    return True
+
+    # Check if at least one model variant exists
+    for model_info in MODEL_REGISTRY.values():
+        config_exists = (cache_path / model_info["config"]).exists()
+        checkpoint_exists = (cache_path / model_info["checkpoint"]).exists()
+        if config_exists and checkpoint_exists:
+            return True
+
+    return False
 
 
 def download_from_hf(
@@ -60,21 +110,16 @@ def download_from_hf(
     Download model files from HuggingFace Hub.
 
     Args:
-        repo_id: HuggingFace Hub repository ID (e.g., 'username/model-name')
+        repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka-tts')
         revision: Git revision to download (branch, tag, or commit hash)
         force_download: If True, re-download even if cached
         token: HuggingFace API token for private repos
 
     Returns:
         Path to the downloaded model directory
-
-    Example:
-        >>> model_path = download_from_hf("yourusername/chiluka-tts")
-        >>> print(model_path)
-        /home/user/.cache/chiluka/yourusername_chiluka-tts
     """
     try:
-        from huggingface_hub import snapshot_download, hf_hub_download
+        from huggingface_hub import snapshot_download
     except ImportError:
         raise ImportError(
             "huggingface_hub is required for downloading models. "
@@ -89,7 +134,6 @@ def download_from_hf(
 
     print(f"Downloading model from HuggingFace Hub: {repo_id}...")
 
-    # Download entire repository
     downloaded_path = snapshot_download(
         repo_id=repo_id,
         revision=revision,
@@ -103,60 +147,32 @@ def download_from_hf(
     return Path(downloaded_path)
 
 
-def download_from_url(
-    url: str,
-    filename: str,
-    force_download: bool = False,
-) -> Path:
-    """
-    Download a single file from a URL.
-
-    Args:
-        url: URL to download from
-        filename: Local filename to save as
-        force_download: If True, re-download even if exists
-
-    Returns:
-        Path to the downloaded file
-    """
-    import urllib.request
-
-    cache_dir = get_cache_dir() / "downloads"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    local_path = cache_dir / filename
-
-    if local_path.exists() and not force_download:
-        print(f"Using cached file: {local_path}")
-        return local_path
-
-    print(f"Downloading {filename}...")
-
-    # Download with progress
-    def _progress_hook(count, block_size, total_size):
-        percent = int(count * block_size * 100 / total_size)
-        print(f"\rDownloading: {percent}%", end="", flush=True)
-
-    urllib.request.urlretrieve(url, local_path, reporthook=_progress_hook)
-    print()  # New line after progress
-
-    return local_path
-
-
-def get_model_paths(repo_id: str = DEFAULT_HF_REPO) -> dict:
+def get_model_paths(
+    model: str = DEFAULT_MODEL,
+    repo_id: str = DEFAULT_HF_REPO,
+) -> dict:
     """
     Get paths to all model files after downloading.
 
     Args:
+        model: Model variant name ('telugu', 'hindi_english')
         repo_id: HuggingFace Hub repository ID
 
     Returns:
         Dictionary with paths to config, checkpoint, and pretrained directory
     """
+    if model not in MODEL_REGISTRY:
+        available = ", ".join(MODEL_REGISTRY.keys())
+        raise ValueError(
+            f"Unknown model '{model}'. Available models: {available}"
+        )
+
     model_dir = download_from_hf(repo_id)
+    model_info = MODEL_REGISTRY[model]
 
     return {
-        "config_path": str(model_dir / "configs" / "config_ft.yml"),
-        "checkpoint_path": str(model_dir / "checkpoints" / "epoch_2nd_00017.pth"),
+        "config_path": str(model_dir / model_info["config"]),
+        "checkpoint_path": str(model_dir / model_info["checkpoint"]),
         "pretrained_dir": str(model_dir / "pretrained"),
     }
 
@@ -202,7 +218,7 @@ def push_to_hub(
     Example:
         >>> push_to_hub(
         ...     local_dir="./chiluka",
-        ...     repo_id="myusername/my-chiluka-model",
+        ...     repo_id="Seemanth/chiluka-tts",
         ...     private=False
         ... )
     """
@@ -245,6 +261,14 @@ def create_model_card(repo_id: str, save_path: Optional[str] = None) -> str:
     Returns:
         Model card content as string
     """
+    owner = repo_id.split("/")[0]
+
+    # Build model table
+    model_rows = ""
+    for name, info in MODEL_REGISTRY.items():
+        langs = ", ".join(info["languages"])
+        model_rows += f"| `{name}` | {info['description']} | {langs} |\n"
+
     model_card = f"""---
 language:
   - en
@@ -257,11 +281,18 @@ tags:
   - tts
   - styletts2
   - voice-cloning
+  - multi-language
 ---
 
 # Chiluka TTS
 
 Chiluka (చిలుక - Telugu for "parrot") is a lightweight Text-to-Speech model based on StyleTTS2.
+
+## Available Models
+
+| Model | Description | Languages |
+|-------|-------------|-----------|
+{model_rows}
 
 ## Installation
 
@@ -272,28 +303,36 @@ pip install chiluka
 Or install from source:
 
 ```bash
-pip install git+https://github.com/{repo_id.split('/')[0]}/chiluka.git
+pip install git+https://github.com/{owner}/chiluka.git
 ```
 
 ## Usage
 
-### Quick Start (Auto-download)
+### Hindi + English (default)
 
 ```python
 from chiluka import Chiluka
 
-# Automatically downloads model weights
 tts = Chiluka.from_pretrained()
 
-# Generate speech
 wav = tts.synthesize(
     text="Hello, world!",
-    reference_audio="path/to/reference.wav",
+    reference_audio="reference.wav",
     language="en"
 )
-
-# Save output
 tts.save_wav(wav, "output.wav")
+```
+
+### Telugu
+
+```python
+tts = Chiluka.from_pretrained(model="telugu")
+
+wav = tts.synthesize(
+    text="నమస్కారం",
+    reference_audio="reference.wav",
+    language="te"
+)
 ```
 
 ### PyTorch Hub
@@ -301,34 +340,9 @@ tts.save_wav(wav, "output.wav")
 ```python
 import torch
 
-tts = torch.hub.load('{repo_id.split('/')[0]}/chiluka', 'chiluka')
-wav = tts.synthesize("Hello!", "reference.wav", language="en")
+tts = torch.hub.load('{owner}/chiluka', 'chiluka')
+tts = torch.hub.load('{owner}/chiluka', 'chiluka_telugu')
 ```
-
-### HuggingFace Hub
-
-```python
-from chiluka import Chiluka
-
-tts = Chiluka.from_pretrained("{repo_id}")
-```
-
-## Parameters
-
-- `text`: Input text to synthesize
-- `reference_audio`: Path to reference audio for style transfer
-- `language`: Language code ('en', 'te', 'hi', etc.)
-- `alpha`: Acoustic style mixing (0-1, default 0.3)
-- `beta`: Prosodic style mixing (0-1, default 0.7)
-- `diffusion_steps`: Quality vs speed tradeoff (default 5)
-
-## Supported Languages
-
-Uses espeak-ng phonemizer. Common languages:
-- English: `en-us`, `en-gb`
-- Telugu: `te`
-- Hindi: `hi`
-- Tamil: `ta`
 
 ## License
 

@@ -47,10 +47,10 @@ playback = ["pyaudio>=0.2.11"]
 dev = ["pytest>=7.0.0", "black>=22.0.0", "isort>=5.10.0"]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/chiluka"
-Documentation = "https://github.com/yourusername/chiluka#readme"
-Repository = "https://github.com/yourusername/chiluka"
-Issues = "https://github.com/yourusername/chiluka/issues"
+Homepage = "https://github.com/Seemanth/chiluka"
+Documentation = "https://github.com/Seemanth/chiluka#readme"
+Repository = "https://github.com/Seemanth/chiluka"
+Issues = "https://github.com/Seemanth/chiluka/issues"
 
 [tool.setuptools.packages.find]
 where = ["."]
