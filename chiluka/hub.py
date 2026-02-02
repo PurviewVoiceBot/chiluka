@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Optional, Union
 
 # Default HuggingFace Hub repository
-DEFAULT_HF_REPO = "Seemanth/chiluka-tts"
+DEFAULT_HF_REPO = "Seemanth/chiluka"
 
 # Cache directory for downloaded models
 CACHE_DIR = Path.home() / ".cache" / "chiluka"
@@ -26,14 +26,14 @@ CACHE_DIR = Path.home() / ".cache" / "chiluka"
 # relative to the repo root.
 MODEL_REGISTRY = {
     "telugu": {
-        "config": "configs/config_ft.yml",
-        "checkpoint": "checkpoints/epoch_2nd_00017.pth",
+        "config": "chiluka/configs/config_ft.yml",
+        "checkpoint": "chiluka/checkpoints/epoch_2nd_00017.pth",
         "languages": ["te", "en"],
         "description": "Telugu + English single-speaker TTS",
     },
     "hindi_english": {
-        "config": "configs/config_hindi_english.yml",
-        "checkpoint": "checkpoints/epoch_2nd_00029.pth",
+        "config": "chiluka/configs/config_hindi_english.yml",
+        "checkpoint": "chiluka/checkpoints/epoch_2nd_00029.pth",
         "languages": ["hi", "en"],
         "description": "Hindi + English multi-speaker TTS (5 speakers)",
     },
@@ -43,11 +43,11 @@ DEFAULT_MODEL = "hindi_english"
 
 # Shared pretrained sub-models (same across all variants)
 PRETRAINED_FILES = {
-    "asr_config": "pretrained/ASR/config.yml",
-    "asr_model": "pretrained/ASR/epoch_00080.pth",
-    "f0_model": "pretrained/JDC/bst.t7",
-    "plbert_config": "pretrained/PLBERT/config.yml",
-    "plbert_model": "pretrained/PLBERT/step_1000000.t7",
+    "asr_config": "chiluka/pretrained/ASR/config.yml",
+    "asr_model": "chiluka/pretrained/ASR/epoch_00080.pth",
+    "f0_model": "chiluka/pretrained/JDC/bst.t7",
+    "plbert_config": "chiluka/pretrained/PLBERT/config.yml",
+    "plbert_model": "chiluka/pretrained/PLBERT/step_1000000.t7",
 }
 
 
@@ -110,7 +110,7 @@ def download_from_hf(
     Download model files from HuggingFace Hub.
 
     Args:
-        repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka-tts')
+        repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka')
         revision: Git revision to download (branch, tag, or commit hash)
         force_download: If True, re-download even if cached
         token: HuggingFace API token for private repos
@@ -173,7 +173,7 @@ def get_model_paths(
     return {
         "config_path": str(model_dir / model_info["config"]),
         "checkpoint_path": str(model_dir / model_info["checkpoint"]),
-        "pretrained_dir": str(model_dir / "pretrained"),
+        "pretrained_dir": str(model_dir / "chiluka" / "pretrained"),
     }
 
 
@@ -218,7 +218,7 @@ def push_to_hub(
     Example:
         >>> push_to_hub(
         ...     local_dir="./chiluka",
-        ...     repo_id="Seemanth/chiluka-tts",
+        ...     repo_id="Seemanth/chiluka",
         ...     private=False
         ... )
     """

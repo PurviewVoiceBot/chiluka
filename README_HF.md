@@ -63,7 +63,7 @@ wav = tts.synthesize("Hello!", "reference.wav", language="en")
 ```python
 from chiluka import Chiluka
 
-tts = Chiluka.from_pretrained("Seemanth/chiluka-tts")
+tts = Chiluka.from_pretrained("Seemanth/chiluka")
 ```
 
 ## Parameters

@@ -177,7 +177,7 @@ tts = Chiluka.from_pretrained(model="hindi_english")         # Hindi-English (ex
 # With options
 tts = Chiluka.from_pretrained(
     model="hindi_english",          # Model variant
-    repo_id="Seemanth/chiluka-tts", # HuggingFace repo
+    repo_id="Seemanth/chiluka", # HuggingFace repo
     device="cuda",                  # or "cpu"
     force_download=False,           # Re-download even if cached
     token="hf_xxx"                  # For private repos
@@ -252,7 +252,7 @@ list_models()
 
 # Clear cache
 clear_cache()                           # Clear all
-clear_cache("Seemanth/chiluka-tts")     # Clear specific repo
+clear_cache("Seemanth/chiluka")     # Clear specific repo
 
 # Push your own model to HuggingFace
 push_to_hub(

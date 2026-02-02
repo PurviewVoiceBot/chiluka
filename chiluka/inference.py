@@ -172,7 +172,7 @@ class Chiluka:
             model: Model variant to load. Options:
                 - 'hindi_english' (default) - Hindi + English multi-speaker TTS
                 - 'telugu' - Telugu + English single-speaker TTS
-            repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka-tts').
+            repo_id: HuggingFace Hub repository ID (e.g., 'Seemanth/chiluka').
                     If None, uses the default repository.
             device: Device to use ('cuda' or 'cpu'). Auto-detects if None.
             force_download: If True, re-download even if cached.

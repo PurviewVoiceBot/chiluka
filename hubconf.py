@@ -98,7 +98,7 @@ def chiluka_hindi_english(pretrained: bool = True, device: str = None, **kwargs)
     return chiluka(pretrained=pretrained, device=device, **kwargs)
 
 
-def chiluka_from_hf(repo_id: str = "Seemanth/chiluka-tts", model: str = "hindi_english", device: str = None, **kwargs):
+def chiluka_from_hf(repo_id: str = "Seemanth/chiluka", model: str = "hindi_english", device: str = None, **kwargs):
     """
     Load Chiluka TTS from a specific HuggingFace Hub repository.
 
