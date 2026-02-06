@@ -83,3 +83,4 @@ chiluka/checkpoints/epoch_2nd_00029.pth
 
 # Deploy commands (local only)
 DEPLOY.md
+deploy.sh
