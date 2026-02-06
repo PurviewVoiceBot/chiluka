@@ -1,14 +1,6 @@
 # Chiluka
 
-**Chiluka** (చిలుక - Telugu for "parrot") is a self-contained TTS (Text-to-Speech) inference package based on StyleTTS2.
-
-## Features
-
-- Simple, clean API for TTS synthesis
-- Style transfer from reference audio
-- Multi-language support via phonemizer
-- **Multiple models** - Hindi-English and Telugu
-- **Multiple ways to load** - HuggingFace Hub, PyTorch Hub, pip install
+**Chiluka** (చిలుక - Telugu for "parrot") is a lightweight TTS (Text-to-Speech) inference package based on StyleTTS2 with style transfer from reference audio.
 
 ## Available Models
 
@@ -17,29 +9,15 @@
 | Hindi-English (default) | `hindi_english` | Hindi, English | 5 | Multi-speaker Hindi + English TTS |
 | Telugu | `telugu` | Telugu, English | 1 | Single-speaker Telugu + English TTS |
 
+Model weights are hosted on [HuggingFace](https://huggingface.co/Seemanth/chiluka) and downloaded automatically on first use.
+
 ## Installation
-
-### Option 1: pip install
-
-```bash
-pip install chiluka
-```
-
-### Option 2: Install from GitHub
 
 ```bash
 pip install git+https://github.com/PurviewVoiceBot/chiluka.git
 ```
 
-### Option 3: From Source
-
-```bash
-git clone https://github.com/PurviewVoiceBot/chiluka.git
-cd chiluka
-pip install -e .
-```
-
-### System Dependency: espeak-ng (Required)
+System dependency (required):
 
 ```bash
 # Ubuntu/Debian
@@ -51,10 +29,6 @@ brew install espeak-ng
 
 ## Quick Start
 
-### HuggingFace Hub (Recommended)
-
-Model weights download automatically on first use. No cloning needed.
-
 ```python
 from chiluka import Chiluka
 
@@ -65,7 +39,7 @@ tts = Chiluka.from_pretrained()
 wav = tts.synthesize(
     text="Hello, this is Chiluka speaking!",
     reference_audio="path/to/reference.wav",
-    language="en"
+    language="en-us"
 )
 
 # Save to file
@@ -75,8 +49,6 @@ tts.save_wav(wav, "output.wav")
 ### Load a Specific Model
 
 ```python
-from chiluka import Chiluka
-
 # Hindi-English (default)
 tts = Chiluka.from_pretrained(model="hindi_english")
 
@@ -84,111 +56,92 @@ tts = Chiluka.from_pretrained(model="hindi_english")
 tts = Chiluka.from_pretrained(model="telugu")
 ```
 
-### PyTorch Hub
-
-```python
-import torch
-
-# Hindi-English (default)
-tts = torch.hub.load('Seemanth/chiluka', 'chiluka')
-
-# Telugu
-tts = torch.hub.load('Seemanth/chiluka', 'chiluka_telugu')
-
-# Synthesize
-wav = tts.synthesize(
-    text="Hello from PyTorch Hub!",
-    reference_audio="reference.wav",
-    language="en"
-)
-```
-
-### Local Weights (if you cloned with Git LFS)
-
-```python
-from chiluka import Chiluka
-
-tts = Chiluka()  # uses bundled weights from cloned repo
-```
-
 ## Examples
 
-### Hindi Synthesis
+### Hindi
 
 ```python
-from chiluka import Chiluka
-
-tts = Chiluka.from_pretrained(model="hindi_english")
+tts = Chiluka.from_pretrained()
 
 wav = tts.synthesize(
     text="नमस्ते, मैं चिलुका बोल रहा हूं",
-    reference_audio="hindi_reference.wav",
+    reference_audio="reference.wav",
     language="hi"
 )
 tts.save_wav(wav, "hindi_output.wav")
 ```
 
-### English Synthesis
+### English
 
 ```python
 wav = tts.synthesize(
     text="Hello, I am Chiluka, a text to speech system.",
-    reference_audio="english_reference.wav",
-    language="en"
+    reference_audio="reference.wav",
+    language="en-us"
 )
 tts.save_wav(wav, "english_output.wav")
 ```
 
-### Telugu Synthesis
+### Telugu
 
 ```python
-from chiluka import Chiluka
-
 tts = Chiluka.from_pretrained(model="telugu")
 
 wav = tts.synthesize(
     text="నమస్కారం, నేను చిలుక మాట్లాడుతున్నాను",
-    reference_audio="telugu_reference.wav",
+    reference_audio="reference.wav",
     language="te"
 )
 tts.save_wav(wav, "telugu_output.wav")
 ```
 
-### List Available Models
+## Streaming Audio
+
+For real-time applications (WebRTC, WebSocket, HTTP streaming), Chiluka can generate audio as bytes or chunked streams without writing to disk.
+
+### Get Audio Bytes
 
 ```python
-from chiluka import list_models
+wav = tts.synthesize("Hello!", "reference.wav", language="en-us")
 
-models = list_models()
-for name, info in models.items():
-    print(f"{name}: {info['description']} ({', '.join(info['languages'])})")
+# WAV bytes
+wav_bytes = tts.to_audio_bytes(wav, format="wav")
+
+# MP3 bytes (requires: pip install pydub, and ffmpeg installed)
+mp3_bytes = tts.to_audio_bytes(wav, format="mp3")
+
+# Raw PCM bytes (16-bit signed int, for WebRTC)
+pcm_bytes = tts.to_audio_bytes(wav, format="pcm")
+
+# OGG bytes
+ogg_bytes = tts.to_audio_bytes(wav, format="ogg")
+```
+
+### Stream Audio Chunks
+
+```python
+# Stream PCM chunks over WebSocket
+for chunk in tts.synthesize_stream("Hello!", "reference.wav", language="en-us"):
+    websocket.send(chunk)
+
+# Stream MP3 chunks for HTTP response
+for chunk in tts.synthesize_stream("Hello!", "reference.wav", format="mp3"):
+    response.write(chunk)
+
+# Custom chunk size (default 4800 samples = 200ms at 24kHz)
+for chunk in tts.synthesize_stream("Hello!", "reference.wav", chunk_size=2400):
+    process(chunk)
 ```
 
 ## API Reference
 
-### Loading the Model
+### Chiluka.from_pretrained()
 
 ```python
-# Auto-download from HuggingFace (recommended)
-tts = Chiluka.from_pretrained()                              # Hindi-English (default)
-tts = Chiluka.from_pretrained(model="telugu")                # Telugu
-tts = Chiluka.from_pretrained(model="hindi_english")         # Hindi-English (explicit)
-
-# With options
 tts = Chiluka.from_pretrained(
-    model="hindi_english",          # Model variant
-    repo_id="Seemanth/chiluka", # HuggingFace repo
-    device="cuda",                  # or "cpu"
-    force_download=False,           # Re-download even if cached
-    token="hf_xxx"                  # For private repos
-)
-
-# Local weights
-tts = Chiluka(
-    config_path="path/to/config.yml",
-    checkpoint_path="path/to/model.pth",
-    pretrained_dir="path/to/pretrained/",
-    device="cuda"
+    model="hindi_english",      # "hindi_english" or "telugu"
+    device="cuda",              # "cuda" or "cpu" (auto-detects if None)
+    force_download=False,       # Re-download even if cached
 )
 ```
 
@@ -198,7 +151,7 @@ tts = Chiluka(
 wav = tts.synthesize(
     text="Hello world",           # Text to synthesize
     reference_audio="ref.wav",    # Reference audio for style
-    language="en",                # Language code
+    language="en-us",             # Language code
     alpha=0.3,                    # Acoustic style mixing (0-1)
     beta=0.7,                     # Prosodic style mixing (0-1)
     diffusion_steps=5,            # Quality vs speed tradeoff
@@ -207,17 +160,37 @@ wav = tts.synthesize(
 )
 ```
 
+### to_audio_bytes()
+
+```python
+audio_bytes = tts.to_audio_bytes(
+    wav,                          # Numpy array from synthesize()
+    format="mp3",                 # "wav", "mp3", "ogg", "flac", "pcm"
+    sr=24000,                     # Sample rate
+    bitrate="128k"                # Bitrate for mp3/ogg
+)
+```
+
+### synthesize_stream()
+
+```python
+for chunk in tts.synthesize_stream(
+    text="Hello world",           # Text to synthesize
+    reference_audio="ref.wav",    # Reference audio for style
+    language="en-us",             # Language code
+    format="pcm",                 # "pcm", "wav", "mp3", "ogg"
+    chunk_size=4800,              # Samples per chunk (200ms at 24kHz)
+    sr=24000,                     # Sample rate
+):
+    process(chunk)
+```
+
 ### Other Methods
 
 ```python
-# Save audio to file
-tts.save_wav(wav, "output.wav", sr=24000)
-
-# Play audio (requires pyaudio)
-tts.play(wav, sr=24000)
-
-# Get style embedding from audio
-style = tts.compute_style("reference.wav", sr=24000)
+tts.save_wav(wav, "output.wav")                 # Save to WAV file
+tts.play(wav)                                   # Play via speakers (requires pyaudio)
+style = tts.compute_style("reference.wav")      # Get style embedding
 ```
 
 ## Synthesis Parameters
@@ -229,9 +202,9 @@ style = tts.compute_style("reference.wav", sr=24000)
 | `diffusion_steps` | 5 | Diffusion sampling steps (more = better quality, slower) |
 | `embedding_scale` | 1.0 | Classifier-free guidance scale |
 
-## Supported Languages
+## Language Codes
 
-Uses [phonemizer](https://github.com/bootphon/phonemizer) with espeak-ng:
+These are espeak-ng language codes passed to the `language` parameter:
 
 | Language | Code | Available In |
 |----------|------|-------------|
@@ -239,86 +212,14 @@ Uses [phonemizer](https://github.com/bootphon/phonemizer) with espeak-ng:
 | English (UK) | `en-gb` | All models |
 | Hindi | `hi` | `hindi_english` |
 | Telugu | `te` | `telugu` |
-| Tamil | `ta` | With fine-tuning |
-| Kannada | `kn` | With fine-tuning |
-
-## Hub Utilities
-
-```python
-from chiluka import list_models, clear_cache, push_to_hub, get_cache_dir
-
-# List available models
-list_models()
-
-# Clear cache
-clear_cache()                           # Clear all
-clear_cache("Seemanth/chiluka")     # Clear specific repo
-
-# Push your own model to HuggingFace
-push_to_hub(
-    local_dir="./my-model",
-    repo_id="myusername/my-chiluka-model",
-    token="hf_your_token"
-)
-
-# Check cache location
-print(get_cache_dir())  # ~/.cache/chiluka
-```
-
-## Environment Variables
-
-| Variable | Description |
-|----------|-------------|
-| `CHILUKA_CACHE` | Custom cache directory (default: `~/.cache/chiluka`) |
-| `HF_TOKEN` | HuggingFace API token for private repos |
 
 ## Requirements
 
 - Python >= 3.8
 - PyTorch >= 1.13.0
-- CUDA (recommended for faster inference)
+- CUDA (recommended)
 - espeak-ng
-
-## Package Structure
-
-```
-chiluka/
-├── chiluka/
-│   ├── __init__.py
-│   ├── inference.py              # Main Chiluka API
-│   ├── hub.py                    # Hub download + model registry
-│   ├── text_utils.py
-│   ├── utils.py
-│   ├── configs/
-│   │   ├── config_ft.yml         # Telugu model config
-│   │   └── config_hindi_english.yml  # Hindi-English model config
-│   ├── checkpoints/
-│   │   ├── epoch_2nd_00017.pth   # Telugu checkpoint
-│   │   └── epoch_2nd_00029.pth   # Hindi-English checkpoint
-│   ├── pretrained/               # Shared pretrained sub-models
-│   │   ├── ASR/
-│   │   ├── JDC/
-│   │   └── PLBERT/
-│   └── models/
-├── hubconf.py                    # PyTorch Hub config
-├── examples/
-│   ├── basic_synthesis.py
-│   ├── telugu_synthesis.py
-│   ├── huggingface_example.py
-│   ├── torchhub_example.py
-│   └── pip_example.py
-├── setup.py
-└── README.md
-```
-
-## Training Your Own Model
-
-This package is for **inference only**. To train your own model, use the original [StyleTTS2](https://github.com/yl4579/StyleTTS2) repository.
-
-After training:
-1. Copy your checkpoint and config to a directory
-2. Push to HuggingFace Hub using `push_to_hub()`
-3. Load with `Chiluka.from_pretrained("your-repo")`
+- pydub + ffmpeg (only for MP3/OGG streaming)
 
 ## Credits
 

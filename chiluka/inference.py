@@ -11,13 +11,14 @@ Example usage:
     wav = tts.synthesize(
         text="Hello, world!",
         reference_audio="path/to/reference.wav",
-        language="en"
+        language="en-us"
     )
 
     # Save to file
     tts.save_wav(wav, "output.wav")
 """
 
+import io
 import os
 import yaml
 import torch
@@ -25,7 +26,7 @@ import torchaudio
 import librosa
 import numpy as np
 from pathlib import Path
-from typing import Optional, Union
+from typing import Optional, Union, Generator
 
 from nltk.tokenize import word_tokenize
 
@@ -291,7 +292,7 @@ class Chiluka:
         self,
         text: str,
         reference_audio: str,
-        language: str = "en",
+        language: str = "en-us",
         alpha: float = 0.3,
         beta: float = 0.7,
         diffusion_steps: int = 5,
@@ -304,7 +305,7 @@ class Chiluka:
         Args:
             text: Input text to synthesize
             reference_audio: Path to reference audio for style transfer
-            language: Language code for phonemization (e.g., 'en', 'te', 'hi')
+            language: espeak-ng language code (e.g., 'en-us', 'hi', 'te')
             alpha: Style mixing coefficient for acoustic features (0-1)
             beta: Style mixing coefficient for prosodic features (0-1)
             diffusion_steps: Number of diffusion sampling steps
@@ -432,3 +433,129 @@ class Chiluka:
         stream.stop_stream()
         stream.close()
         p.terminate()
+
+    def to_audio_bytes(
+        self,
+        wav: np.ndarray,
+        format: str = "wav",
+        sr: int = 24000,
+        bitrate: str = "128k",
+    ) -> bytes:
+        """
+        Convert waveform to audio bytes in the specified format.
+
+        Useful for sending audio over HTTP, WebSocket, or WebRTC without
+        writing to disk.
+
+        Args:
+            wav: Audio waveform as numpy array (from synthesize())
+            format: Output format - "wav", "mp3", "ogg", "flac", "pcm"
+            sr: Sample rate
+            bitrate: Bitrate for compressed formats (mp3, ogg)
+
+        Returns:
+            Audio data as bytes
+
+        Examples:
+            >>> wav = tts.synthesize("Hello!", "ref.wav", language="en-us")
+
+            >>> # WAV bytes
+            >>> wav_bytes = tts.to_audio_bytes(wav, format="wav")
+
+            >>> # MP3 bytes (requires pydub + ffmpeg)
+            >>> mp3_bytes = tts.to_audio_bytes(wav, format="mp3")
+
+            >>> # Raw PCM bytes (16-bit signed int, for WebRTC)
+            >>> pcm_bytes = tts.to_audio_bytes(wav, format="pcm")
+        """
+        wav_int16 = (wav * 32767).clip(-32768, 32767).astype(np.int16)
+
+        if format == "pcm":
+            return wav_int16.tobytes()
+
+        if format == "wav":
+            buf = io.BytesIO()
+            import scipy.io.wavfile as wavfile
+            wavfile.write(buf, sr, wav_int16)
+            return buf.getvalue()
+
+        # mp3, ogg, flac - use pydub
+        try:
+            from pydub import AudioSegment
+        except ImportError:
+            raise ImportError(
+                f"pydub is required for '{format}' format. "
+                "Install with: pip install pydub\n"
+                "Also requires ffmpeg: sudo apt-get install ffmpeg"
+            )
+
+        segment = AudioSegment(
+            data=wav_int16.tobytes(),
+            sample_width=2,
+            frame_rate=sr,
+            channels=1,
+        )
+        buf = io.BytesIO()
+        segment.export(buf, format=format, bitrate=bitrate)
+        return buf.getvalue()
+
+    def synthesize_stream(
+        self,
+        text: str,
+        reference_audio: str,
+        language: str = "en-us",
+        format: str = "pcm",
+        chunk_size: int = 4800,
+        sr: int = 24000,
+        bitrate: str = "128k",
+        **synth_kwargs,
+    ) -> Generator[bytes, None, None]:
+        """
+        Synthesize speech and yield audio chunks for streaming.
+
+        Generates the full audio then yields it in chunks suitable for
+        real-time streaming over WebRTC, WebSocket, or HTTP chunked transfer.
+
+        Args:
+            text: Input text to synthesize
+            reference_audio: Path to reference audio for style transfer
+            language: Language code (e.g., "en-us", "hi", "te")
+            format: Output format per chunk - "pcm", "wav", "mp3", "ogg"
+            chunk_size: Number of samples per chunk (default 4800 = 200ms at 24kHz)
+            sr: Sample rate
+            bitrate: Bitrate for compressed formats
+            **synth_kwargs: Additional args passed to synthesize()
+                (alpha, beta, diffusion_steps, embedding_scale)
+
+        Yields:
+            Audio data chunks as bytes
+
+        Examples:
+            >>> # Stream PCM chunks over WebSocket
+            >>> for chunk in tts.synthesize_stream("Hello!", "ref.wav"):
+            ...     websocket.send(chunk)
+
+            >>> # Stream MP3 chunks
+            >>> for chunk in tts.synthesize_stream("Hello!", "ref.wav", format="mp3"):
+            ...     response.write(chunk)
+        """
+        wav = self.synthesize(
+            text=text,
+            reference_audio=reference_audio,
+            language=language,
+            sr=sr,
+            **synth_kwargs,
+        )
+
+        wav_int16 = (wav * 32767).clip(-32768, 32767).astype(np.int16)
+
+        if format == "pcm":
+            for i in range(0, len(wav_int16), chunk_size):
+                yield wav_int16[i:i + chunk_size].tobytes()
+            return
+
+        # For compressed formats, encode the full audio then chunk the bytes
+        audio_bytes = self.to_audio_bytes(wav, format=format, sr=sr, bitrate=bitrate)
+        byte_chunk_size = chunk_size * 4  # approximate byte size per chunk
+        for i in range(0, len(audio_bytes), byte_chunk_size):
+            yield audio_bytes[i:i + byte_chunk_size]

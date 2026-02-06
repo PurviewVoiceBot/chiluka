@@ -23,7 +23,7 @@ def main():
     parser.add_argument("--variant", type=str, default="default", choices=["default", "telugu", "hindi_english"],
                         help="Model variant (default, telugu, hindi_english)")
     parser.add_argument("--text", type=str, default=None, help="Text to synthesize")
-    parser.add_argument("--language", type=str, default=None, help="Language code (en, hi, te)")
+    parser.add_argument("--language", type=str, default=None, help="Language code (en-us, hi, te)")
     parser.add_argument("--output", type=str, default="output_torchhub.wav", help="Output wav file path")
     args = parser.parse_args()
 
@@ -38,7 +38,7 @@ def main():
         if args.variant == "telugu":
             args.language = "te"
         else:
-            args.language = "en"
+            args.language = "en-us"
 
     # Load via torch.hub
     # Available entry points:

@@ -21,75 +21,49 @@ tags:
 
 # Chiluka TTS
 
-**Chiluka** (చిలుక - Telugu for "parrot") is a lightweight, self-contained Text-to-Speech inference package based on [StyleTTS2](https://github.com/yl4579/StyleTTS2).
-
-It supports **style transfer from reference audio** - give it a voice sample and it will speak in that style.
+**Chiluka** (చిలుక - Telugu for "parrot") is a lightweight Text-to-Speech model based on [StyleTTS2](https://github.com/yl4579/StyleTTS2) with style transfer from reference audio.
 
 ## Available Models
 
-| Model | Name | Languages | Speakers | Description |
-|-------|------|-----------|----------|-------------|
-| **Hindi-English** (default) | `hindi_english` | Hindi, English | 5 | Multi-speaker Hindi + English TTS |
-| **Telugu** | `telugu` | Telugu, English | 1 | Single-speaker Telugu + English TTS |
+| Model | Name | Languages | Speakers |
+|-------|------|-----------|----------|
+| **Hindi-English** (default) | `hindi_english` | Hindi, English | 5 |
+| **Telugu** | `telugu` | Telugu, English | 1 |
 
 ## Installation
 
 ```bash
-pip install chiluka
-```
-
-Or from GitHub:
-
-```bash
 pip install git+https://github.com/PurviewVoiceBot/chiluka.git
+
+# Required system dependency
+sudo apt-get install espeak-ng    # Ubuntu/Debian
 ```
 
-**System dependency** (required for phonemization):
+## Usage
 
-```bash
-# Ubuntu/Debian
-sudo apt-get install espeak-ng
-
-# macOS
-brew install espeak-ng
-```
-
-## Quick Start
+Model weights download automatically on first use.
 
 ```python
 from chiluka import Chiluka
 
-# Load model (weights download automatically on first use)
+# Load Hindi-English model (default)
 tts = Chiluka.from_pretrained()
 
-# Synthesize speech
+# Or Telugu model
+# tts = Chiluka.from_pretrained(model="telugu")
+
 wav = tts.synthesize(
     text="Hello, this is Chiluka speaking!",
     reference_audio="path/to/reference.wav",
-    language="en"
+    language="en-us"
 )
-
-# Save output
 tts.save_wav(wav, "output.wav")
 ```
 
-## Choose a Model
-
-```python
-from chiluka import Chiluka
-
-# Hindi + English (default)
-tts = Chiluka.from_pretrained(model="hindi_english")
-
-# Telugu + English
-tts = Chiluka.from_pretrained(model="telugu")
-```
-
-## Hindi Example
+### Hindi
 
 ```python
 tts = Chiluka.from_pretrained()
-
 wav = tts.synthesize(
     text="नमस्ते, मैं चिलुका बोल रहा हूं",
     reference_audio="reference.wav",
@@ -98,11 +72,10 @@ wav = tts.synthesize(
 tts.save_wav(wav, "hindi_output.wav")
 ```
 
-## Telugu Example
+### Telugu
 
 ```python
 tts = Chiluka.from_pretrained(model="telugu")
-
 wav = tts.synthesize(
     text="నమస్కారం, నేను చిలుక మాట్లాడుతున్నాను",
     reference_audio="reference.wav",
@@ -111,44 +84,49 @@ wav = tts.synthesize(
 tts.save_wav(wav, "telugu_output.wav")
 ```
 
-## PyTorch Hub
+## Streaming Audio
+
+For WebRTC, WebSocket, or HTTP streaming:
 
 ```python
-import torch
+wav = tts.synthesize("Hello!", "reference.wav", language="en-us")
 
-# Hindi-English (default)
-tts = torch.hub.load('Seemanth/chiluka', 'chiluka')
+# Get audio as bytes (no disk write)
+mp3_bytes = tts.to_audio_bytes(wav, format="mp3")    # requires pydub + ffmpeg
+wav_bytes = tts.to_audio_bytes(wav, format="wav")
+pcm_bytes = tts.to_audio_bytes(wav, format="pcm")    # raw 16-bit PCM
 
-# Telugu
-tts = torch.hub.load('Seemanth/chiluka', 'chiluka_telugu')
+# Stream chunked audio
+for chunk in tts.synthesize_stream("Hello!", "reference.wav", language="en-us"):
+    websocket.send(chunk)  # PCM chunks by default
 
-wav = tts.synthesize("Hello!", "reference.wav", language="en")
+# Stream as MP3 chunks
+for chunk in tts.synthesize_stream("Hello!", "reference.wav", format="mp3"):
+    response.write(chunk)
 ```
 
-## Synthesis Parameters
+## Parameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
 | `text` | required | Input text to synthesize |
 | `reference_audio` | required | Path to reference audio for voice style |
-| `language` | `"en"` | Language code (`en`, `hi`, `te`, etc.) |
-| `alpha` | `0.3` | Acoustic style mixing (0 = reference voice, 1 = predicted) |
-| `beta` | `0.7` | Prosodic style mixing (0 = reference prosody, 1 = predicted) |
-| `diffusion_steps` | `5` | More steps = better quality, slower inference |
+| `language` | `"en-us"` | espeak-ng language code (see below) |
+| `alpha` | `0.3` | Acoustic style mixing (0 = reference, 1 = predicted) |
+| `beta` | `0.7` | Prosodic style mixing (0 = reference, 1 = predicted) |
+| `diffusion_steps` | `5` | More steps = better quality, slower |
 | `embedding_scale` | `1.0` | Classifier-free guidance strength |
 
-## How It Works
+## Language Codes
 
-Chiluka uses a StyleTTS2-based pipeline:
+| Language | Code | Available In |
+|----------|------|-------------|
+| English (US) | `en-us` | All models |
+| English (UK) | `en-gb` | All models |
+| Hindi | `hi` | `hindi_english` |
+| Telugu | `te` | `telugu` |
 
-1. **Text** is converted to phonemes using espeak-ng
-2. **PL-BERT** encodes text into contextual embeddings
-3. **Reference audio** is processed to extract a style vector
-4. **Diffusion model** samples a style conditioned on text
-5. **Prosody predictor** generates duration, pitch (F0), and energy
-6. **HiFi-GAN decoder** synthesizes the final waveform at 24kHz
-
-## Model Architecture
+## Architecture
 
 - **Text Encoder**: Token embedding + CNN + BiLSTM
 - **Style Encoder**: Conv2D + Residual blocks (style_dim=128)
@@ -157,42 +135,13 @@ Chiluka uses a StyleTTS2-based pipeline:
 - **Decoder**: HiFi-GAN vocoder (upsample rates: 10, 5, 3, 2)
 - **Pretrained sub-models**: PL-BERT (text), ASR (alignment), JDC (pitch)
 
-## File Structure
-
-```
-├── configs/
-│   ├── config_ft.yml                 # Telugu model config
-│   └── config_hindi_english.yml      # Hindi-English model config
-├── checkpoints/
-│   ├── epoch_2nd_00017.pth           # Telugu checkpoint (~2GB)
-│   └── epoch_2nd_00029.pth           # Hindi-English checkpoint (~2GB)
-├── pretrained/                       # Shared pretrained sub-models
-│   ├── ASR/                          # Text-to-mel alignment
-│   ├── JDC/                          # Pitch extraction (F0)
-│   └── PLBERT/                       # Text encoder
-├── models/                           # Model architecture code
-│   ├── core.py
-│   ├── hifigan.py
-│   └── diffusion/
-├── inference.py                      # Main API
-├── hub.py                            # HuggingFace Hub utilities
-└── text_utils.py                     # Phoneme tokenization
-```
-
 ## Requirements
 
 - Python >= 3.8
 - PyTorch >= 1.13.0
-- CUDA recommended (works on CPU too)
-- espeak-ng system package
-
-## Limitations
-
-- Requires a reference audio file for style/voice transfer
-- Quality depends on the reference audio quality
-- Best results with 3-15 second reference clips
-- Hindi-English model trained on 5 speakers
-- Telugu model trained on 1 speaker
+- CUDA recommended
+- espeak-ng
+- pydub + ffmpeg (only for MP3/OGG streaming)
 
 ## Citation
 
@@ -214,4 +163,4 @@ MIT License
 ## Links
 
 - **GitHub**: [PurviewVoiceBot/chiluka](https://github.com/PurviewVoiceBot/chiluka)
-- **PyPI**: [chiluka](https://pypi.org/project/chiluka/)
+- **HuggingFace**: [Seemanth/chiluka](https://huggingface.co/Seemanth/chiluka)

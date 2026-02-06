@@ -22,7 +22,7 @@ def main():
     parser.add_argument("--model", type=str, default="hindi_english", choices=["hindi_english", "telugu"],
                         help="Model variant (default: hindi_english)")
     parser.add_argument("--text", type=str, default=None, help="Text to synthesize")
-    parser.add_argument("--language", type=str, default=None, help="Language code (en, hi, te)")
+    parser.add_argument("--language", type=str, default=None, help="Language code (en-us, hi, te)")
     parser.add_argument("--output", type=str, default="output_pip.wav", help="Output wav file path")
     args = parser.parse_args()
 
@@ -38,7 +38,7 @@ def main():
         args.text = texts[args.model]
 
     if args.language is None:
-        langs = {"hindi_english": "en", "telugu": "te"}
+        langs = {"hindi_english": "en-us", "telugu": "te"}
         args.language = langs[args.model]
 
     # List models

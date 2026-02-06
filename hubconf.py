@@ -14,7 +14,7 @@ Usage:
     wav = tts.synthesize(
         text="Hello, world!",
         reference_audio="path/to/reference.wav",
-        language="en"
+        language="en-us"
     )
 """
 
@@ -50,7 +50,7 @@ def chiluka(pretrained: bool = True, device: str = None, **kwargs):
     Example:
         >>> import torch
         >>> tts = torch.hub.load('Seemanth/chiluka', 'chiluka')
-        >>> wav = tts.synthesize("Hello!", "reference.wav", language="en")
+        >>> wav = tts.synthesize("Hello!", "reference.wav", language="en-us")
     """
     from chiluka import Chiluka
 

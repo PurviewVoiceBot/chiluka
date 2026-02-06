@@ -23,7 +23,7 @@ def main():
     parser.add_argument("--model", type=str, default="hindi_english", choices=["hindi_english", "telugu"],
                         help="Model variant to use (default: hindi_english)")
     parser.add_argument("--text", type=str, default=None, help="Text to synthesize")
-    parser.add_argument("--language", type=str, default=None, help="Language code (en, hi, te)")
+    parser.add_argument("--language", type=str, default=None, help="Language code (en-us, hi, te)")
     parser.add_argument("--output", type=str, default="output_hf.wav", help="Output wav file path")
     parser.add_argument("--device", type=str, default=None, help="Device: cuda or cpu")
     args = parser.parse_args()
@@ -46,7 +46,7 @@ def main():
         if args.model == "telugu":
             args.language = "te"
         else:
-            args.language = "en"
+            args.language = "en-us"
 
     # Load model from HuggingFace Hub (auto-downloads on first use)
     print(f"Loading '{args.model}' model from HuggingFace Hub...")

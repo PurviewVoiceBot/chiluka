@@ -20,7 +20,7 @@ def main():
     parser = argparse.ArgumentParser(description="Chiluka TTS Synthesis")
     parser.add_argument("--reference", "-r", required=True, help="Path to reference audio file")
     parser.add_argument("--text", "-t", default="Hello, this is Chiluka speaking!", help="Text to synthesize")
-    parser.add_argument("--language", "-l", default="en", help="Language code (en, te, hi, etc.)")
+    parser.add_argument("--language", "-l", default="en-us", help="Language code (en-us, te, hi, etc.)")
     parser.add_argument("--output", "-o", default="output.wav", help="Output WAV file path")
     parser.add_argument("--alpha", type=float, default=0.3, help="Acoustic style mixing (0-1)")
     parser.add_argument("--beta", type=float, default=0.7, help="Prosodic style mixing (0-1)")

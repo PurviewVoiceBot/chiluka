@@ -318,7 +318,7 @@ tts = Chiluka.from_pretrained()
 wav = tts.synthesize(
     text="Hello, world!",
     reference_audio="reference.wav",
-    language="en"
+    language="en-us"
 )
 tts.save_wav(wav, "output.wav")
 ```
